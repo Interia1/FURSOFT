@@ -126,6 +126,14 @@
       margin-left: auto;
     }
 
+    .status {
+      color: #115e59;
+      font-size: 0.82rem;
+      font-weight: 600;
+      min-width: 170px;
+      text-align: right;
+    }
+
     textarea {
       width: 100%;
       min-height: 180px;
@@ -138,10 +146,47 @@
       background: #fcfcfc;
     }
 
+    .mini-map {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      width: 230px;
+      height: 150px;
+      border: 1px solid #99f6e4;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+      cursor: crosshair;
+      z-index: 5;
+    }
+
+    .mini-map img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .mini-viewport {
+      position: absolute;
+      border: 2px solid #0f766e;
+      background: rgba(15, 118, 110, 0.14);
+      pointer-events: none;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+
     @media (max-width: 900px) {
       .hint {
         width: 100%;
         margin-left: 0;
+      }
+
+      .status {
+        text-align: left;
+        min-width: auto;
       }
 
       .diagram-wrap {
@@ -162,8 +207,11 @@
       <button id="zoomIn" type="button">+ Zoom</button>
       <button id="resetView" type="button">Reset</button>
       <button id="renderBtn" type="button">Renderovat zmeny</button>
+      <button id="exportSvg" type="button">Export SVG</button>
+      <button id="exportPng" type="button">Export PNG</button>
       <span class="zoom-value" id="zoomValue">100%</span>
       <span class="hint">Tip: pinch dvoma prstami, alebo Ctrl + koliesko. Tahom posuvas diagram.</span>
+      <span class="status" id="saveStatus">Neulozene zmeny</span>
     </div>
 
     <div class="viewer" id="viewer">
@@ -183,6 +231,10 @@ flowchart TD
     A9[9. Continuous innovation\n- AI assist volitelne\n- AR showroom\n- plugin ecosystem]
           </div>
         </div>
+      </div>
+      <div class="mini-map" id="miniMap" aria-label="Mini mapa diagramu">
+        <img id="miniMapImage" alt="Nahlad diagramu" />
+        <div class="mini-viewport" id="miniViewport"></div>
       </div>
     </div>
 
@@ -211,13 +263,26 @@ flowchart TD
 
     const viewer = document.getElementById("viewer");
     const canvas = document.getElementById("canvas");
+    const diagramWrap = document.querySelector(".diagram-wrap");
     const diagram = document.getElementById("diagram");
     const source = document.getElementById("source");
     const zoomValue = document.getElementById("zoomValue");
+    const saveStatus = document.getElementById("saveStatus");
+    const miniMap = document.getElementById("miniMap");
+    const miniMapImage = document.getElementById("miniMapImage");
+    const miniViewport = document.getElementById("miniViewport");
+
+    const STORAGE_KEY = "fursoft.diagram.source.v1";
+    const SAVE_DEBOUNCE_MS = 300;
 
     let scale = 1;
     let tx = 0;
     let ty = 0;
+    let saveTimer = null;
+    let isMiniDragging = false;
+    let miniScale = 1;
+    let miniOffsetX = 0;
+    let miniOffsetY = 0;
 
     let isDragging = false;
     let dragPointer = null;
@@ -228,7 +293,15 @@ flowchart TD
     let pinchStartDist = 0;
     let pinchStartScale = 1;
 
-    source.value = diagram.textContent.trim();
+    function getSourceValue() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved && saved.trim().length > 0) {
+        return saved;
+      }
+      return diagram.textContent.trim();
+    }
+
+    source.value = getSourceValue();
 
     function clamp(val, min, max) {
       return Math.max(min, Math.min(max, val));
@@ -237,6 +310,187 @@ flowchart TD
     function applyTransform() {
       canvas.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
       zoomValue.textContent = `${Math.round(scale * 100)}%`;
+      updateMiniViewport();
+    }
+
+    function setSavedState(isSaved, message = "") {
+      if (isSaved) {
+        saveStatus.textContent = message || "Automaticky ulozene";
+      } else {
+        saveStatus.textContent = message || "Neulozene zmeny";
+      }
+    }
+
+    function scheduleSave() {
+      setSavedState(false);
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+      }
+      saveTimer = setTimeout(() => {
+        localStorage.setItem(STORAGE_KEY, source.value);
+        setSavedState(true, `Ulozene ${new Date().toLocaleTimeString("sk-SK")}`);
+      }, SAVE_DEBOUNCE_MS);
+    }
+
+    function clampPanToBounds() {
+      const contentWidth = diagramWrap.scrollWidth;
+      const contentHeight = diagramWrap.scrollHeight;
+      const scaledWidth = contentWidth * scale;
+      const scaledHeight = contentHeight * scale;
+
+      if (scaledWidth <= viewer.clientWidth) {
+        tx = (viewer.clientWidth - scaledWidth) / 2;
+      } else {
+        tx = clamp(tx, viewer.clientWidth - scaledWidth, 0);
+      }
+
+      if (scaledHeight <= viewer.clientHeight) {
+        ty = (viewer.clientHeight - scaledHeight) / 2;
+      } else {
+        ty = clamp(ty, viewer.clientHeight - scaledHeight, 0);
+      }
+    }
+
+    function updateMiniMapImage() {
+      const svg = diagram.querySelector("svg");
+      if (!svg) {
+        return;
+      }
+
+      const clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      const vb = clone.getAttribute("viewBox");
+      if (!vb) {
+        const width = parseFloat(clone.getAttribute("width") || "1200");
+        const height = parseFloat(clone.getAttribute("height") || "900");
+        clone.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      }
+
+      const serialized = new XMLSerializer().serializeToString(clone);
+      miniMapImage.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serialized)}`;
+    }
+
+    function updateMiniViewport() {
+      const contentWidth = diagramWrap.scrollWidth;
+      const contentHeight = diagramWrap.scrollHeight;
+      if (contentWidth <= 0 || contentHeight <= 0) {
+        return;
+      }
+
+      const mapWidth = miniMap.clientWidth;
+      const mapHeight = miniMap.clientHeight;
+      miniScale = Math.min(mapWidth / contentWidth, mapHeight / contentHeight);
+      miniOffsetX = (mapWidth - contentWidth * miniScale) / 2;
+      miniOffsetY = (mapHeight - contentHeight * miniScale) / 2;
+
+      const viewLeft = clamp((0 - tx) / scale, 0, contentWidth);
+      const viewTop = clamp((0 - ty) / scale, 0, contentHeight);
+      const viewWidth = clamp(viewer.clientWidth / scale, 0, contentWidth);
+      const viewHeight = clamp(viewer.clientHeight / scale, 0, contentHeight);
+
+      miniViewport.style.left = `${miniOffsetX + viewLeft * miniScale}px`;
+      miniViewport.style.top = `${miniOffsetY + viewTop * miniScale}px`;
+      miniViewport.style.width = `${Math.max(20, viewWidth * miniScale)}px`;
+      miniViewport.style.height = `${Math.max(20, viewHeight * miniScale)}px`;
+    }
+
+    function panToMiniPoint(clientX, clientY) {
+      const rect = miniMap.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+
+      const contentX = clamp((x - miniOffsetX) / miniScale, 0, diagramWrap.scrollWidth);
+      const contentY = clamp((y - miniOffsetY) / miniScale, 0, diagramWrap.scrollHeight);
+
+      tx = viewer.clientWidth / 2 - contentX * scale;
+      ty = viewer.clientHeight / 2 - contentY * scale;
+      clampPanToBounds();
+      applyTransform();
+    }
+
+    async function renderDiagram() {
+      diagram.textContent = source.value;
+      diagram.removeAttribute("data-processed");
+      await mermaid.run({ nodes: [diagram] });
+      updateMiniMapImage();
+      clampPanToBounds();
+      applyTransform();
+      localStorage.setItem(STORAGE_KEY, source.value);
+      setSavedState(true, `Ulozene ${new Date().toLocaleTimeString("sk-SK")}`);
+    }
+
+    function downloadBlob(blob, fileName) {
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportSvg() {
+      const svg = diagram.querySelector("svg");
+      if (!svg) {
+        return;
+      }
+      const clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      const serialized = new XMLSerializer().serializeToString(clone);
+      const blob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" });
+      downloadBlob(blob, "fursoft-diagram.svg");
+    }
+
+    async function exportPng() {
+      const svg = diagram.querySelector("svg");
+      if (!svg) {
+        return;
+      }
+
+      const clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      const vb = clone.getAttribute("viewBox");
+
+      let width = parseFloat(clone.getAttribute("width") || "0");
+      let height = parseFloat(clone.getAttribute("height") || "0");
+      if ((!width || !height) && vb) {
+        const parts = vb.split(/\s+/).map(Number);
+        width = parts[2] || 1600;
+        height = parts[3] || 1000;
+      }
+      if (!width || !height) {
+        width = 1600;
+        height = 1000;
+      }
+
+      const serialized = new XMLSerializer().serializeToString(clone);
+      const img = new Image();
+      img.decoding = "async";
+      const imgSrc = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serialized)}`;
+
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = imgSrc;
+      });
+
+      const pixelRatio = 2;
+      const canvasEl = document.createElement("canvas");
+      canvasEl.width = width * pixelRatio;
+      canvasEl.height = height * pixelRatio;
+
+      const ctx = canvasEl.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      ctx.drawImage(img, 0, 0, width, height);
+
+      canvasEl.toBlob((blob) => {
+        if (blob) {
+          downloadBlob(blob, "fursoft-diagram.png");
+        }
+      }, "image/png");
     }
 
     function zoomAt(clientX, clientY, factor) {
@@ -248,6 +502,7 @@ flowchart TD
 
       tx = x - ((x - tx) * (scale / prevScale));
       ty = y - ((y - ty) * (scale / prevScale));
+      clampPanToBounds();
       applyTransform();
     }
 
@@ -309,6 +564,7 @@ flowchart TD
       ty += dy;
       lastX = event.clientX;
       lastY = event.clientY;
+      clampPanToBounds();
       applyTransform();
     });
 
@@ -344,13 +600,45 @@ flowchart TD
       scale = 1;
       tx = 0;
       ty = 0;
+      clampPanToBounds();
       applyTransform();
     });
 
-    document.getElementById("renderBtn").addEventListener("click", async () => {
-      diagram.textContent = source.value;
-      diagram.removeAttribute("data-processed");
-      await mermaid.run({ nodes: [diagram] });
+    document.getElementById("renderBtn").addEventListener("click", renderDiagram);
+
+    document.getElementById("exportSvg").addEventListener("click", exportSvg);
+    document.getElementById("exportPng").addEventListener("click", exportPng);
+
+    source.addEventListener("input", scheduleSave);
+
+    miniMap.addEventListener("pointerdown", (event) => {
+      isMiniDragging = true;
+      miniMap.setPointerCapture(event.pointerId);
+      panToMiniPoint(event.clientX, event.clientY);
+    });
+
+    miniMap.addEventListener("pointermove", (event) => {
+      if (!isMiniDragging) {
+        return;
+      }
+      panToMiniPoint(event.clientX, event.clientY);
+    });
+
+    miniMap.addEventListener("pointerup", () => {
+      isMiniDragging = false;
+    });
+
+    miniMap.addEventListener("pointercancel", () => {
+      isMiniDragging = false;
+    });
+
+    window.addEventListener("resize", () => {
+      clampPanToBounds();
+      applyTransform();
+    });
+
+    renderDiagram().catch(() => {
+      setSavedState(false, "Chyba renderu - skontroluj syntax diagramu");
     });
 
     applyTransform();

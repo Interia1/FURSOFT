@@ -42,6 +42,7 @@ function renderKalkulator() {
 let kalkRowCounter = 0;
 function kalkAddRow() {
   const i = ++kalkRowCounter;
+  const defaultMarza = parseInt(document.getElementById('kalkGlobalMarza')?.value || 30, 10) || 30;
   document.getElementById('kalkRows').insertAdjacentHTML('beforeend', `
     <tr id="kalkRow${i}">
       <td><input id="kalkPopis${i}" placeholder="Popis" style="width:100%" /></td>
@@ -53,7 +54,7 @@ function kalkAddRow() {
         </select>
       </td>
       <td><input id="kalkNakladCena${i}" type="number" value="0" min="0" step="0.01" style="width:90px" oninput="kalkRecalcRow(${i})" /></td>
-      <td><input id="kalkMarza${i}" type="number" value="${document.getElementById('kalkGlobalMarza')?.value||30}" min="0" step="0.1" style="width:65px" oninput="kalkRecalcRow(${i})" /></td>
+      <td><input id="kalkMarza${i}" type="number" value="${defaultMarza}" min="0" step="0.1" style="width:65px" oninput="kalkRecalcRow(${i})" /></td>
       <td id="kalkPredajCena${i}">0,00 €</td>
       <td id="kalkSpolu${i}">0,00 €</td>
       <td><button class="btn btn-danger btn-sm" onclick="document.getElementById('kalkRow${i}').remove();kalkRecalc()">✕</button></td>

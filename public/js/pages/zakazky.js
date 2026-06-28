@@ -113,7 +113,6 @@ function zakazkaPolozkaRow(i, p = {}) {
   </tr>`;
 }
 
-let zakazkaPolozkaCounter = 0;
 function addZakazkaPolozka() {
   const tbody = document.getElementById('zakazkaPolozky');
   const i = Date.now();

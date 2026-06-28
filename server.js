@@ -1,14 +1,23 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const rateLimit = require('express-rate-limit');
 const db = require('./db/schema');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 500,
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/api', apiLimiter);
 
 // Routes
 app.use('/api/zakaznici', require('./routes/zakaznici'));

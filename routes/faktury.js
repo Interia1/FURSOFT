@@ -4,12 +4,14 @@ const db = require('../db/schema');
 
 function nextInvoiceNumber() {
   const year = new Date().getFullYear();
+  const prefix = String(year);
   const last = db.prepare(
     "SELECT cislo_faktury FROM faktury WHERE cislo_faktury LIKE ? ORDER BY id DESC LIMIT 1"
-  ).get(`${year}%`);
-  if (!last) return `${year}0001`;
-  const seq = parseInt(last.cislo_faktury.slice(4), 10) + 1;
-  return `${year}${String(seq).padStart(4, '0')}`;
+  ).get(`${prefix}%`);
+  if (!last) return `${prefix}0001`;
+  const suffix = last.cislo_faktury.slice(prefix.length);
+  const seq = /^\d+$/.test(suffix) ? parseInt(suffix, 10) + 1 : 1;
+  return `${prefix}${String(seq).padStart(4, '0')}`;
 }
 
 // GET all with customer name

@@ -1,0 +1,2 @@
+# FURSOFT
+soft pre nabytok

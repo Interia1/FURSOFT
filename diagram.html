@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FURSOFT - Vyvojovy diagram</title>
+  <style>
+    :root {
+      --bg: #f4f1ec;
+      --panel: #ffffff;
+      --ink: #1f2937;
+      --accent: #0f766e;
+      --muted: #6b7280;
+      --edge: #d1d5db;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Noto Sans", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 20% 20%, #ffffff 0%, #f4f1ec 45%, #e7e1d8 100%);
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    header {
+      background: linear-gradient(120deg, #0f766e, #115e59);
+      color: #f8fafc;
+      padding: 16px 20px;
+      box-shadow: 0 4px 20px rgba(15, 118, 110, 0.25);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    p.subtitle {
+      margin: 4px 0 0;
+      color: #ccfbf1;
+      font-size: 0.92rem;
+    }
+
+    main {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 10px;
+      padding: 12px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px;
+      background: var(--panel);
+      border: 1px solid var(--edge);
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    button {
+      border: 1px solid #99f6e4;
+      background: #f0fdfa;
+      color: #134e4a;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #ccfbf1;
+    }
+
+    .zoom-value {
+      margin-left: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+      min-width: 74px;
+    }
+
+    .viewer {
+      position: relative;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid var(--edge);
+      border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+      touch-action: none;
+    }
+
+    .canvas {
+      width: 100%;
+      height: 100%;
+      transform-origin: 0 0;
+      will-change: transform;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .canvas.dragging {
+      cursor: grabbing;
+    }
+
+    .diagram-wrap {
+      padding: 24px;
+      min-width: 1200px;
+      min-height: 900px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin-left: auto;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      resize: vertical;
+      background: #fcfcfc;
+    }
+
+    @media (max-width: 900px) {
+      .hint {
+        width: 100%;
+        margin-left: 0;
+      }
+
+      .diagram-wrap {
+        min-width: 900px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>FURSOFT - editovatelny vyvojovy diagram</h1>
+    <p class="subtitle">Zoom tlacidlami, kolieskom aj dvoma prstami. Diagram mozes upravovat v texte nizsie.</p>
+  </header>
+
+  <main>
+    <div class="controls">
+      <button id="zoomOut" type="button">- Zoom</button>
+      <button id="zoomIn" type="button">+ Zoom</button>
+      <button id="resetView" type="button">Reset</button>
+      <button id="renderBtn" type="button">Renderovat zmeny</button>
+      <span class="zoom-value" id="zoomValue">100%</span>
+      <span class="hint">Tip: pinch dvoma prstami, alebo Ctrl + koliesko. Tahom posuvas diagram.</span>
+    </div>
+
+    <div class="viewer" id="viewer">
+      <div class="canvas" id="canvas">
+        <div class="diagram-wrap">
+          <div class="mermaid" id="diagram">
+flowchart TD
+    A0[0. Strategia a scope\n- segmenty: stolari, studia, vyroba\n- KPI: cas navrhu, chybovost, throughput] --> A1
+    A1[1. Pravny a bezpecnostny baseline\n- GDPR, ePrivacy, NIS2, CRA-ready\n- DPIA, ROPA, DPA sablony\n- threat model STRIDE] --> A2
+    A2[2. Core domena a presnost\n- parametric model jadro\n- B-Rep + CSG + constraints\n- jednotky mm, tolerancie, revizie] --> A3
+    A3[3. Rendering jadro\n- PBR, path tracing, denoiser\n- editacia pocas renderu\n- material kniznica] --> A4
+    A4[4. Nabytkarske TOP moduly\n- korpusovy generator\n- kovanie, hrany, vrtania\n- CNC CAM + nesting\n- kalkulacie ceny a odpadu] --> A5
+    A5[5. App platforma\n- desktop-first + cloud sync\n- offline mode + kolaboracia\n- role, tenant, audit] --> A6
+    A6[6. Quality gates\n- geometricka validacia\n- vizualna regresia renderu\n- perf budgety GPU/CPU\n- pentest + SAST/DAST] --> A7
+    A7[7. Produkcia a skala\n- observabilita, feature flags\n- region deployment EU\n- SLA/SLO, backup, DR] --> A8
+    A8[8. IP ochrana a know-how\n- podpisane buildy, watermark\n- provenance SBOM\n- zmluvna a technicka ochrana] --> A9
+    A9[9. Continuous innovation\n- AI assist volitelne\n- AR showroom\n- plugin ecosystem]
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <textarea id="source" spellcheck="false"></textarea>
+  </main>
+
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+    mermaid.initialize({
+      startOnLoad: true,
+      securityLevel: "loose",
+      theme: "base",
+      themeVariables: {
+        fontFamily: "Segoe UI, Noto Sans, sans-serif",
+        primaryColor: "#d1fae5",
+        primaryTextColor: "#052e2b",
+        primaryBorderColor: "#0f766e",
+        lineColor: "#0f766e",
+        tertiaryColor: "#f0fdfa"
+      },
+      flowchart: {
+        curve: "basis"
+      }
+    });
+
+    const viewer = document.getElementById("viewer");
+    const canvas = document.getElementById("canvas");
+    const diagram = document.getElementById("diagram");
+    const source = document.getElementById("source");
+    const zoomValue = document.getElementById("zoomValue");
+
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+
+    let isDragging = false;
+    let dragPointer = null;
+    let lastX = 0;
+    let lastY = 0;
+
+    const pointers = new Map();
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+
+    source.value = diagram.textContent.trim();
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function applyTransform() {
+      canvas.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+      zoomValue.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function zoomAt(clientX, clientY, factor) {
+      const prevScale = scale;
+      scale = clamp(scale * factor, 0.2, 4);
+      const rect = viewer.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+
+      tx = x - ((x - tx) * (scale / prevScale));
+      ty = y - ((y - ty) * (scale / prevScale));
+      applyTransform();
+    }
+
+    function pointDistance(p1, p2) {
+      const dx = p1.x - p2.x;
+      const dy = p1.y - p2.y;
+      return Math.hypot(dx, dy);
+    }
+
+    viewer.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      const factor = event.deltaY < 0 ? 1.1 : 0.9;
+      zoomAt(event.clientX, event.clientY, factor);
+    }, { passive: false });
+
+    viewer.addEventListener("pointerdown", (event) => {
+      viewer.setPointerCapture(event.pointerId);
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      if (pointers.size === 1) {
+        isDragging = true;
+        dragPointer = event.pointerId;
+        lastX = event.clientX;
+        lastY = event.clientY;
+        canvas.classList.add("dragging");
+      }
+
+      if (pointers.size === 2) {
+        const [p1, p2] = Array.from(pointers.values());
+        pinchStartDist = pointDistance(p1, p2);
+        pinchStartScale = scale;
+        isDragging = false;
+      }
+    });
+
+    viewer.addEventListener("pointermove", (event) => {
+      if (!pointers.has(event.pointerId)) {
+        return;
+      }
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      if (pointers.size === 2) {
+        const points = Array.from(pointers.values());
+        const dist = pointDistance(points[0], points[1]);
+        if (pinchStartDist > 0) {
+          scale = clamp(pinchStartScale * (dist / pinchStartDist), 0.2, 4);
+          applyTransform();
+        }
+        return;
+      }
+
+      if (!isDragging || dragPointer !== event.pointerId) {
+        return;
+      }
+
+      const dx = event.clientX - lastX;
+      const dy = event.clientY - lastY;
+      tx += dx;
+      ty += dy;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      applyTransform();
+    });
+
+    function endPointer(event) {
+      pointers.delete(event.pointerId);
+
+      if (dragPointer === event.pointerId) {
+        isDragging = false;
+        dragPointer = null;
+        canvas.classList.remove("dragging");
+      }
+
+      if (pointers.size < 2) {
+        pinchStartDist = 0;
+      }
+    }
+
+    viewer.addEventListener("pointerup", endPointer);
+    viewer.addEventListener("pointercancel", endPointer);
+    viewer.addEventListener("pointerleave", endPointer);
+
+    document.getElementById("zoomIn").addEventListener("click", () => {
+      const rect = viewer.getBoundingClientRect();
+      zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.2);
+    });
+
+    document.getElementById("zoomOut").addEventListener("click", () => {
+      const rect = viewer.getBoundingClientRect();
+      zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 0.83);
+    });
+
+    document.getElementById("resetView").addEventListener("click", () => {
+      scale = 1;
+      tx = 0;
+      ty = 0;
+      applyTransform();
+    });
+
+    document.getElementById("renderBtn").addEventListener("click", async () => {
+      diagram.textContent = source.value;
+      diagram.removeAttribute("data-processed");
+      await mermaid.run({ nodes: [diagram] });
+    });
+
+    applyTransform();
+  </script>
+</body>
+</html>

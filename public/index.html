@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FURSOFT – Softvér pre nábytkárov</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <nav class="sidebar">
+      <div class="sidebar-logo">
+        <span class="logo-icon">🪵</span>
+        <span class="logo-text">FURSOFT</span>
+      </div>
+      <ul class="nav-links">
+        <li><a href="#/" class="nav-link" data-page="dashboard"><span class="nav-icon">📊</span>Dashboard</a></li>
+        <li><a href="#/zakaznici" class="nav-link" data-page="zakaznici"><span class="nav-icon">👥</span>Zákazníci</a></li>
+        <li><a href="#/zakazky" class="nav-link" data-page="zakazky"><span class="nav-icon">📋</span>Zákazky</a></li>
+        <li><a href="#/materialy" class="nav-link" data-page="materialy"><span class="nav-icon">🏗️</span>Materiály</a></li>
+        <li><a href="#/faktury" class="nav-link" data-page="faktury"><span class="nav-icon">🧾</span>Faktúry</a></li>
+        <li><a href="#/cennik" class="nav-link" data-page="cennik"><span class="nav-icon">💰</span>Cenník</a></li>
+        <li><a href="#/kalkulator" class="nav-link" data-page="kalkulator"><span class="nav-icon">🧮</span>Kalkulátor</a></li>
+      </ul>
+    </nav>
+
+    <div class="main-content">
+      <header class="topbar">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <h1 class="page-title" id="pageTitle">Dashboard</h1>
+      </header>
+
+      <div class="content-area" id="contentArea">
+        <!-- Dynamic content rendered here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+    <div class="modal" id="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle"></h2>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/utils.js"></script>
+  <script src="/js/pages/dashboard.js"></script>
+  <script src="/js/pages/zakaznici.js"></script>
+  <script src="/js/pages/zakazky.js"></script>
+  <script src="/js/pages/materialy.js"></script>
+  <script src="/js/pages/faktury.js"></script>
+  <script src="/js/pages/cennik.js"></script>
+  <script src="/js/pages/kalkulator.js"></script>
+  <script src="/js/router.js"></script>
+</body>
+</html>
